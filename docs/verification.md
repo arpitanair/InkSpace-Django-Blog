@@ -53,15 +53,28 @@ The release tooling validates the source allowlist, required files, migration/de
 
 The source archive excludes virtual environments, local dotenv files, SQLite databases, uploaded media, generated static files, scratch work, coverage output, editor caches and Git metadata. It retains `.env.example`, source assets, actual documentation screenshots and the Bootstrap MIT license.
 
-Independent extraction/install validation and remote CI are recorded below after their execution; they are not implied by a locally passing suite.
+Independent extraction/install validation and remote CI were executed separately from the working-checkout tests, as recorded below.
 
 ## Fresh installation
 
-Final clean-room installation verification is in progress. This section will be replaced with its measured result before release publication.
+The source ZIP was extracted into a new, empty directory and its documented Windows `scripts/setup.ps1` was executed. It created a separate virtual environment with `include-system-site-packages = false`, installed all nine exact lock entries, generated a new local secret, applied all migrations, seeded the demo and collected production static assets successfully. The existing development environment, database and dotenv file were not copied.
+
+The extracted installation then passed:
+
+| Check | Measured result |
+| --- | --- |
+| `python -m pip check` | No broken requirements |
+| `python manage.py makemigrations --check --dry-run` | No migration changes |
+| `python manage.py migrate --check` | All migrations applied |
+| `python scripts/test_release_tools.py` | 8 tests passed |
+| `python -m coverage run manage.py test --verbosity 1` | 130 tests passed in 14.745 seconds |
+| `python -m coverage report` | 539/560 statements; 96% rounded coverage |
+
+The packaging tests include unsafe ZIP paths, symlinks, forbidden runtime/credential files, synthetic secret detection without value disclosure, source allowlist pruning and dependency-lock validation. They are separate from the 130 Django tests and are not included in the application coverage percentage.
 
 ## GitHub Actions
 
-The workflow is [`.github/workflows/tests.yml`](../.github/workflows/tests.yml). It uses pinned official action commits, read-only repository permissions, generated per-run secrets, two Python versions, dependency/migration/deployment checks, the full Django suite and a 90% coverage floor. The live workflow badge and [Actions page](https://github.com/arpitanair/InkSpace-Django-Blog/actions/workflows/tests.yml) report its current remote status.
+The workflow is [`.github/workflows/tests.yml`](../.github/workflows/tests.yml). It uses pinned official action commits, read-only repository permissions, generated per-run secrets, two Python versions, dependency/migration/deployment checks, release-tool tests, a source credential scan, the full Django suite and a 90% coverage floor. The [first published-source workflow run](https://github.com/arpitanair/InkSpace-Django-Blog/actions/runs/47767935688) completed successfully. The live workflow badge and [Actions page](https://github.com/arpitanair/InkSpace-Django-Blog/actions/workflows/tests.yml) report subsequent runs and current status.
 
 ## Specification preservation
 

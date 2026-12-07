@@ -263,6 +263,20 @@ Application names, including authentication, use the `blog:` namespace. Stable s
 
 The [test suite](blog/tests/) covers registration/authentication, redirects, CRUD, ownership and forged inputs, private/future publication, profiles, uploaded image validation and access, search/category intersections, pagination, comments/moderation, invalid forms, real CSRF checks, escaping, slug collisions, URL resolution, repeatable seeding, browser security headers, database-outage error rendering, and production static assets. Static integration tests collect into temporary storage and verify that rendered assets are served with `DEBUG=False` and hashed-only WhiteNoise output.
 
+The extracted source ZIP was independently installed into a new virtual environment and passed the same 130 tests and 96% coverage result. Eight additional standard-library release-tool tests check archive safety and credential-scan behavior; they run separately from the application suite. GitHub Actions tests Python 3.11 and 3.14 on Ubuntu and enforces a 90% coverage minimum.
+
+### Verify or rebuild a source archive
+
+```sh
+python scripts/test_release_tools.py
+python scripts/scan_secrets.py --source
+python scripts/verify_release.py --source-only
+python scripts/build_source_zip.py
+python scripts/verify_release.py outputs/InkSpace-source.zip
+```
+
+The builder writes `outputs/InkSpace-source.zip` and its SHA-256 sidecar. The ZIP contains an internal per-file checksum manifest and excludes environments, credentials, local data, uploads, caches and generated assets. In a Git checkout, stage intended release files before building so the Git index supplies the file list; use `--source` to build from the explicit source allowlist in an extracted directory. Before committing or pushing, run `python scripts/scan_secrets.py --staged` to scan indexed file contents.
+
 ## Security and configuration
 
 | Boundary | Implementation |
