@@ -1,0 +1,55 @@
+# Local Python environments and build products
+.venv/
+venv/
+env/
+ENV/
+.Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+# Credentials and local environment configuration
+.env
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+# Private runtime state and uploads
+db.sqlite3
+db.sqlite3-*
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.log
+staticfiles/
+media/
+# Generated reports, packaging outputs and scratch work
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+coverage.json
+work/
+outputs/
+# Editors and operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

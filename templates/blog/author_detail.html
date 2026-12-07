@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_author.get_full_name|default:profile_author.username }} — InkSpace{% endblock %}
+{% block content %}
+<div class="site-shell author-profile-shell">
+  <a class="back-link" href="{% url 'blog:home' %}"><span aria-hidden="true">‹</span> Back to the journal</a>
+  <header class="author-profile-header">
+    <span class="avatar avatar-indigo author-profile-avatar" aria-hidden="true">{{ profile_author.get_full_name|default:profile_author.username|first|upper }}</span>
+    <div class="author-profile-copy">
+      <p class="eyebrow">A VOICE IN THE INKSPACE JOURNAL</p>
+      <h1>{{ profile_author.get_full_name|default:profile_author.username }}<span class="heading-dot">.</span></h1>
+      <p class="author-profile-description">Stories, ideas, and a little perspective from {{ profile_author.get_full_name|default:profile_author.username }}.</p>
+      <div class="author-profile-meta"><span>@{{ profile_author.username }}</span><span aria-hidden="true">·</span><span>{{ total_posts }} published stor{{ total_posts|pluralize:'y,ies' }}</span></div>
+    </div>
+    {% if user == profile_author %}<a class="button button-outline button-sm" href="{% url 'blog:dashboard' %}">Your workspace</a>{% endif %}
+  </header>
+  <section class="author-profile-stories" aria-labelledby="author-stories-title">
+    <div class="section-heading"><div><p class="eyebrow">THOUGHTS PUT INTO WORDS</p><h2 id="author-stories-title">The published collection<span class="heading-dot">.</span></h2></div></div>
+    {% if posts %}<div class="story-grid">{% for post in posts %}{% include 'blog/partials/post_card.html' %}{% endfor %}</div>{% include 'blog/partials/pagination.html' %}{% else %}<div class="empty-state"><span class="empty-symbol" aria-hidden="true">✳</span><h3>A story is taking shape.</h3><p>{% if user == profile_author %}Your published stories will appear here. Your private drafts stay in your workspace until you’re ready to share.{% else %}This author hasn’t published a story yet. In the meantime, there are plenty of fresh perspectives in the journal.{% endif %}</p><a class="button button-outline" href="{% if user == profile_author %}{% url 'blog:post_create' %}{% else %}{% url 'blog:home' %}{% endif %}">{% if user == profile_author %}Write your next story{% else %}Explore the journal{% endif %}</a></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

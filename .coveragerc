@@ -1,0 +1,6 @@
+[run]
+source = blog,config
+omit = */migrations/*,*/tests/*,*/wsgi.py,*/asgi.py
+[report]
+show_missing = True
+skip_empty = True
