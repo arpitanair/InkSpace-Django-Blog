@@ -1,0 +1,101 @@
+name: Django tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.14']
+    defaults:
+      run:
+        shell: bash
+    env:
+      DJANGO_DEBUG: 'False'
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+      PYTHONUNBUFFERED: '1'
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+
+      - name: Generate an ephemeral test secret
+        run: |
+          python - <<'PY'
+          import os
+          import secrets
+
+          key = secrets.token_urlsafe(64)
+          print(f"::add-mask::{key}")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as environment:
+              environment.write(f"DJANGO_SECRET_KEY={key}\n")
+          PY
+
+      - name: Scan tracked source for accidental secrets
+        run: |
+          python scripts/test_release_tools.py
+          python scripts/scan_secrets.py --staged
+
+      - name: Install locked dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-lock.txt
+          python -m pip check
+
+      - name: Apply migrations and check migration consistency
+        run: |
+          python manage.py migrate --noinput
+          python manage.py makemigrations --check --dry-run
+
+      - name: Check Django and production security settings
+        run: |
+          python manage.py check
+          python manage.py check --deploy --fail-level WARNING
+
+      - name: Collect production static assets
+        run: python manage.py collectstatic --noinput
+
+      - name: Run the complete test suite
+        id: tests
+        run: python -m coverage run manage.py test --verbosity 2
+
+      - name: Generate coverage reports and enforce minimum coverage
+        if: always() && steps.tests.outcome != 'skipped'
+        run: |
+          python -m coverage xml -o coverage.xml
+          python -m coverage json -o coverage.json
+          python -m coverage report --fail-under=90
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-python-${{ matrix.python-version }}
+          path: |
+            coverage.xml
+            coverage.json
+          if-no-files-found: ignore
+          retention-days: 14
